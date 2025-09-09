@@ -1,23 +1,37 @@
-import type { NextConfig } from "next";
+// next.config.ts
+import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  reactStrictMode: true,
-  webpack: (config) => {
-    // ✅ Hard-disable Node-only deps so Webpack won't try to bundle them
+  webpack: (config, { isServer }) => {
+    // Ensure objects exist
+    config.resolve = config.resolve ?? {};
+
+    // Use the browser ESM build of pdfjs everywhere
     config.resolve.alias = {
-      ...(config.resolve.alias || {}),
-      canvas: false,  // <— stop resolving 'canvas'
+      ...(config.resolve.alias ?? {}),
+      'pdfjs-dist/build/pdf': 'pdfjs-dist/build/pdf.mjs',
+      'pdfjs-dist': 'pdfjs-dist/build/pdf.mjs',
     };
 
-    // keep fallbacks off too (belt & suspenders)
+    // Don’t try to bundle Node-only modules
     config.resolve.fallback = {
-      ...(config.resolve.fallback || {}),
+      ...(config.resolve.fallback ?? {}),
+      canvas: false,
       fs: false,
       path: false,
     };
 
+    // On the server, never try to include `canvas`
+    if (isServer) {
+      config.externals = config.externals ?? [];
+      config.externals.push('canvas');
+    }
+
     return config;
   },
+
+  // Keep Webpack (avoid Turbo issues with pdfjs)
+  
 };
 
 export default nextConfig;
